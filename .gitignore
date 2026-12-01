@@ -23,8 +23,3 @@ dist-ssr
 *.sln
 *.sw?
 .env
-db/dbdiagram.sql
-db/Game_store_table_setup.sql
-db/dbdiagram-annotated.sql
-db/dbvalues.sql
-db/Game.png
