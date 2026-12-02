@@ -1,14 +1,15 @@
 const express = require('express');
 const app = express();
-const cors = require('cors');
 const session = require('express-session');
 require('dotenv').config();
+const passport = require('passport');
+require('./config/passport.js');
+const authRouter = require('./routes/auth.js')
 
-app.use(cors());
 app.use(express.json()); //express json middleware
 
 app.use(session({
-  secret: 'a-long-random-string-here', // Used to sign the session ID cookie
+  secret: process.env.SESSION_SECRET, // Used to sign the session ID cookie. case sensitive
   resave: false, // if true Forces session to be saved back to the store even if unmodified -- false is standard
   saveUninitialized: false, // if true Forces an uninitialized (new but not modified) session to be saved -- false is standard
   cookie: { 
@@ -18,6 +19,13 @@ app.use(session({
     sameSite: 'lax' // Protects against CSRF attacks
   }
 }));
+
+
+app.use(passport.initialize()); //Sets up Passport for the app
+app.use(passport.session()); //Enables **persistent logins** — attaches the logged-in user to the request from the session
+
+ 
+app.use('/auth', authRouter);
 
 // designate which PORT the server will listen on
 const PORT = process.env.PORT || 4001;
