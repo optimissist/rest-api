@@ -5,6 +5,7 @@ require('dotenv').config();
 const passport = require('passport');
 require('./config/passport.js');
 const authRouter = require('./routes/auth.js')
+const productsRouter = require('./routes/products.js')
 
 app.use(express.json()); //express json middleware
 
@@ -26,6 +27,7 @@ app.use(passport.session()); //Enables **persistent logins** — attaches the lo
 
  
 app.use('/auth', authRouter);
+app.use('/products', productsRouter);
 
 // designate which PORT the server will listen on
 const PORT = process.env.PORT || 4001;

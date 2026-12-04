@@ -24,7 +24,6 @@ authRouter.post('/register', async (req, res) => {
 
     res.status(201).json(result.rows[0]);
 } catch (err) {
-    console.log(err);
         res.status(500).json({message: 'Signup Failed'});
 }
 })

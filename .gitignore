@@ -28,3 +28,5 @@ db/Game_store_table_setup.sql
 db/dbdiagram-annotated.sql
 db/dbvalues.sql
 db/Game.png
+db/dbupdates.sql
+routes/products—example.js
