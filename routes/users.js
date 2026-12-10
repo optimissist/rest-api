@@ -1,6 +1,6 @@
 const express = require('express');
 const db = require('../db');
-const requireLogin = require('../middleware/requireLogin')
+const requireLogin = require('../middleware/requireLogin');
 
 const userRouter = express.Router();
 
@@ -61,7 +61,7 @@ userRouter.put('/:id', async (req, res) => {
   }
 });
 
-// DELETE /patrons/:id
+// DELETE /users/:id
 userRouter.delete('/:id', async (req, res) => {
   try {
     const result = await db.query('DELETE FROM users WHERE id = $1 RETURNING id', [req.params.id]);

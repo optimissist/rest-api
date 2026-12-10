@@ -8,6 +8,7 @@ require('./config/passport.js');
 const authRouter = require('./routes/auth.js')
 const productsRouter = require('./routes/products.js')
 const userRouter = require('./routes/users.js');
+const cartRouter = require('./routes/cart.js')
 
 app.use(express.json()); //express json middleware
 
@@ -16,7 +17,7 @@ app.use(session({
   resave: false, // if true Forces session to be saved back to the store even if unmodified -- false is standard
   saveUninitialized: false, // if true Forces an uninitialized (new but not modified) session to be saved -- false is standard
   cookie: { 
-    maxAge: 60000, // Cookie expiration time in milliseconds (e.g., 1 minute)
+    maxAge: 86400000, // Cookie expiration time in milliseconds (e.g., 1 minute)
     httpOnly: true, // Mitigates XSS attacks by denying JavaScript access to the cookie
     secure: false,  // Set to true if running over HTTPS
     sameSite: 'lax' // Protects against CSRF attacks
@@ -31,6 +32,7 @@ app.use(passport.session()); //Enables **persistent logins** — attaches the lo
 app.use('/auth', authRouter);
 app.use('/products', productsRouter);
 app.use('/users', userRouter);
+app.use('/cart', cartRouter);
 
 // designate which PORT the server will listen on
 const PORT = process.env.PORT || 4001;

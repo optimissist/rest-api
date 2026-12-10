@@ -28,10 +28,86 @@ authRouter.post('/register', async (req, res) => {
 }
 })
 
-authRouter.post('/login', passport.authenticate('local'), (req, res) => {
-  const { password, ...users } = req.user;
-  res.json(users);
-});
+function saveGuestSession(req, res, next) {
+  req.guestSessionId = req.sessionID;
+  next();
+}
+
+authRouter.post('/login',
+  saveGuestSession,              // 1. remember the guest id
+  passport.authenticate('local'), // 2. log in (session id changes here)
+  mergeGuestCart,                 // 3. merge using the remembered id
+  (req, res) => {
+    res.json({ message: 'Logged in', member: { id: req.user.id } });
+  }
+);
+
+// Runs AFTER passport.authenticate, so req.user is set.
+async function mergeGuestCart(req, res, next) {
+  try {
+    // Did this visitor have a tab while they were a guest?
+    const guest = await db.query(
+      'SELECT * FROM cart WHERE session_id = $1',
+      [req.guestSessionId]
+    );
+    const guestTab = guest.rows[0];
+    if (!guestTab) {
+      return next(); // nothing to merge
+    }
+
+    // Does the member already have a cart of their own?
+    const user = await db.query(
+      'SELECT * FROM cart WHERE user_id = $1',
+      [req.user.id]
+    );
+    const userTab = user.rows[0];
+
+    // Case 1: no member tab, so the guest tab simply becomes theirs.
+    // Setting member_id and clearing session_id in ONE update keeps
+    // the "one of the two is set" check happy the whole time.
+    if (!userTab) {
+      await db.query(
+        'UPDATE cart SET user_id = $1, session_id = NULL WHERE id = $2',
+        [req.user.id, guestTab.id]
+      );
+      return next();
+    }
+
+    // Case 2: both tabs exist.
+    // Step A: same plant or pot on both tabs, so add the guest
+    // quantity onto the member's row
+    await db.query(
+      `UPDATE cart_items AS m
+       SET quantity = m.quantity + g.quantity
+       FROM cart_items AS g
+       WHERE m.cart_id = $1
+         AND g.cart_id = $2
+         AND (m.games_id = g.games_id OR m.console_id = g.console_id)`,
+      [userTab.id, guestTab.id]
+    );
+
+    // Step B: items only the guest tab has get moved over
+    await db.query(
+      `UPDATE cart_items AS g
+       SET cart_id = $1
+       WHERE g.cart_id = $2
+         AND NOT EXISTS (
+           SELECT 1 FROM cart_items AS m
+           WHERE m.cart_id = $1
+             AND (m.games_id = g.games_id OR m.console_id = g.console_id)
+         )`,
+      [userTab.id, guestTab.id]
+    );
+
+    // Step C: delete the guest tab. Its leftover rows (the ones
+    // already added in Step A) go with it through ON DELETE CASCADE.
+    await db.query('DELETE FROM cart WHERE id = $1', [guestTab.id]);
+
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
 
 authRouter.post('/logout', (req, res, next) => {
   req.logout((err) => {
