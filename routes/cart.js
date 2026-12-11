@@ -1,5 +1,6 @@
 const express = require('express');
 const db = require('../db');
+const requireLogin = require('../middleware/requireLogin');
 
 const cartRouter = express.Router();
 
@@ -214,6 +215,10 @@ cartRouter.delete('/:cartId', async (req, res) => {
       return res.status(404).json({ message: 'Cart not found' });
     }
 
+    //deletes cart id
+    await db.query('delete from cart where id=$1', [cart.id]);
+
+    //deletes guest session
      if (!req.isAuthenticated()) {
       delete req.session.cartId;
     }
@@ -222,6 +227,127 @@ cartRouter.delete('/:cartId', async (req, res) => {
     res.sendStatus(204);
   } catch (err) {
     res.status(500).json({ message: 'Could not delete cart' });
+  }
+});
+
+// POST /cart/:cartId/checkout
+// requireLogin runs first, so guests get a 401 and have to log in.
+cartRouter.post('/:cartId/checkout', requireLogin, async (req, res) => {
+  // Checkout runs several queries that must all succeed or all fail,
+  // so it uses ONE client from the pool for a transaction
+  const client = await db.pool.connect();
+
+  try {
+    const cart = await isOwnCart(req.params.cartId, req);
+    if (!cart) {
+      return res.status(404).json({ message: 'cart not found' });
+    }
+
+    // Everything on the cart, with each item's price and stock
+    const items = await db.query(
+      `SELECT cart_items.id, cart_items.quantity,
+              cart_items.games_id, cart_items.console_id,
+              COALESCE(games.title, consoles.name) AS name,
+              COALESCE(games.stock, consoles.stock) AS stock
+       FROM cart_items
+       LEFT JOIN games ON cart_items.games_id = games.id
+       LEFT JOIN consoles ON cart_items.console_id = consoles.id
+       WHERE cart_items.cart_id = $1`,
+      [cart.id]
+    );
+
+    // Nothing in cart
+    if (items.rows.length === 0) {
+      return res.status(400).json({ message: 'Cart is empty' });
+    }
+
+    // Any item asking for more than is in stock
+    const shortItems = items.rows.filter((item) => item.quantity > item.stock);
+    if (shortItems.length > 0) {
+      return res.status(400).json({
+        message: 'Not enough stock',
+        items: shortItems.map((item) => item.name),
+      });
+    }
+
+    // Payment: simulated, so it always "succeeds"
+    const paymentSucceeded = true;
+    if (!paymentSucceeded) {
+      return res.status(402).json({ message: 'Payment failed' });
+    }
+
+    // Total worked out in SQL, the same way the GET route does it
+    const totalResult = await db.query(
+      `SELECT SUM(COALESCE(games.price, consoles.price) * cart_items.quantity) AS total
+       FROM cart_items
+       LEFT JOIN games ON cart_items.games_id = games.id
+       LEFT JOIN consoles ON cart_items.console_id = consoles.id
+       WHERE cart_items.cart_id = $1`,
+      [cart.id]
+    );
+    const total = totalResult.rows[0].total;
+
+    // From here on, every query is part of one transaction
+    await client.query('BEGIN');
+
+    // The order row
+    const orderResult = await client.query(
+      `INSERT INTO orders (user_id, total_price, date_created, status)
+       VALUES ($1, $2, NOW(), 'Pending') 
+       RETURNING *`, //pending is the status after the order is created. needs to match enum
+      [req.user.id, total]
+    );
+    const order = orderResult.rows[0];
+
+    // Copy every tab item into order_items, saving today's price
+    await client.query(
+      `INSERT INTO order_items (order_id, games_id, console_id, quantity, price_per_item)
+       SELECT $1, cart_items.games_id, cart_items.console_id, cart_items.quantity,
+              COALESCE(games.price, consoles.price)
+       FROM cart_items
+       LEFT JOIN games ON cart_items.games_id = games.id
+       LEFT JOIN consoles ON cart_items.console_id = consoles.id
+       WHERE cart_items.cart_id = $2`,
+      [order.id, cart.id]
+    );
+
+    // Take the bought quantities off the stock
+    await client.query(
+      `UPDATE games
+       SET stock = games.stock - cart_items.quantity
+       FROM cart_items
+       WHERE cart_items.games_id = games.id
+         AND cart_items.cart_id = $1`,
+      [cart.id]
+    );
+    await client.query(
+      `UPDATE consoles
+       SET stock = consoles.stock - cart_items.quantity
+       FROM cart_items
+       WHERE cart_items.console_id = consoles.id
+         AND cart_items.cart_id = $1`,
+      [cart.id]
+    );
+
+    // Empty the tab (the tab itself stays, ready for next time)
+    await client.query('DELETE FROM cart_items WHERE cart_id = $1', [cart.id]);
+
+    // All steps worked: save them for real
+    await client.query('COMMIT');
+
+    // 9.9 Send back the new order with its items
+    const orderItems = await client.query(
+      'SELECT * FROM order_items WHERE order_id = $1 ORDER BY id',
+      [order.id]
+    );
+    res.status(201).json({ ...order, items: orderItems.rows });
+  } catch (err) {
+    // Something failed partway: undo every step since BEGIN
+    await client.query('ROLLBACK');
+    res.status(500).json({ message: 'Checkout failed' });
+  } finally {
+    // Always hand the client back to the pool
+    client.release();
   }
 });
 

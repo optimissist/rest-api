@@ -3,7 +3,7 @@ const db = require('../db');
 
 const productsRouter = express.Router();
 
-const gameSelect = `select console_id, genre_id, character_id, games.id, consoles.name as console, genres.type as genre, characters.character as character, games.title as game
+const gameSelect = `select console_id, genre_id, character_id, games.id, games.stock, consoles.name as console, genres.type as genre, characters.character as character, games.title as game
        FROM games
        JOIN consoles ON games.console_id = consoles.id
        JOIN genres ON games.genre_id = genres.id
