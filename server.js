@@ -36,6 +36,22 @@ app.use('/users', userRouter);
 app.use('/cart', cartRouter);
 app.use('/orders', orderRouter);
 
+// Any request that didn't match a route above lands here.
+app.use((req, res) => {
+  res.status(404).json({ message: `No route for ${req.method} ${req.originalUrl}` });
+});
+
+// Error-handling middleware: Express knows it's the error handler because it takes FOUR arguments (err first). It runs whenever something calls next(err), like mergeGuestTab's catch, or when express.json() can't read a request body.
+app.use((err, req, res, next) => {
+
+  // Errors from Express itself (like bad JSON) carry their own status; anything else is treated as a server problem
+  const status = err.status || 500;
+
+  res.status(status).json({
+    message: status === 500 ? 'Something went wrong on the server' : err.message,
+  });
+});
+
 // designate which PORT the server will listen on
 const PORT = process.env.PORT || 4001;
 
