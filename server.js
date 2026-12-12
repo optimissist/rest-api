@@ -9,6 +9,7 @@ const authRouter = require('./routes/auth.js')
 const productsRouter = require('./routes/products.js')
 const userRouter = require('./routes/users.js');
 const cartRouter = require('./routes/cart.js')
+const orderRouter = require('./routes/orders.js')
 
 app.use(express.json()); //express json middleware
 
@@ -33,6 +34,7 @@ app.use('/auth', authRouter);
 app.use('/products', productsRouter);
 app.use('/users', userRouter);
 app.use('/cart', cartRouter);
+app.use('/orders', orderRouter);
 
 // designate which PORT the server will listen on
 const PORT = process.env.PORT || 4001;
