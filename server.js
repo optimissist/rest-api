@@ -5,6 +5,10 @@ require('dotenv').config();
 const passport = require('passport');
 require('./config/passport.js');
 
+const swaggerUi = require('swagger-ui-express');
+const yaml = require('yamljs');
+const storeSpec = yaml.load('./docs/openapi.yaml');
+
 const authRouter = require('./routes/auth.js')
 const productsRouter = require('./routes/products.js')
 const userRouter = require('./routes/users.js');
@@ -35,6 +39,9 @@ app.use('/products', productsRouter);
 app.use('/users', userRouter);
 app.use('/cart', cartRouter);
 app.use('/orders', orderRouter);
+
+app.use('/apiDocs', swaggerUi.serve, swaggerUi.setup(storeSpec));
+//swagger info shows up at /apiDocs
 
 // Any request that didn't match a route above lands here.
 app.use((req, res) => {
