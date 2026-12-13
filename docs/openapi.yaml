@@ -1,0 +1,1098 @@
+openapi: 3.0.1
+info:
+  title: Games Store
+  version: 1.0.0
+  description: A basic API for working with the Swagger tools. 
+  #this is a single object for info. That is why there are only indents.
+servers: 
+ - url: http://localhost:4000 #  '-'' is used for a list item. That means each entry is its own small object.
+components:
+  schemas:
+    User: #schema names are capitalized and singular
+      type: object #the other type you will see is array
+      properties:
+        id:
+          type: integer
+          example: 2
+        first_name:
+          type: string
+          example: Kensie
+        last_name:
+          type: string
+          example: Blye
+        email_address:
+          type: string
+          example: kblye@ncisla.gov
+        address:
+          type: string
+          example: 1234 St. San Diego, CA.
+    Console: 
+      type: object 
+      properties:
+        id:
+          type: integer
+          example: 3
+        type:
+          type: string
+          example: Playstation
+        name:
+          type: string
+          example: Playstation 2
+        price:
+          type: string
+          example: '24.99'
+        stock:
+          type: integer
+          example: 5
+    Game: 
+      type: object 
+      properties:
+        id:
+          type: integer
+          example: 3
+        title:
+          type: string
+          example: Uncharted
+        stock:
+          type: integer
+          example: 6
+        character_id:
+          type: integer
+          nullable: true
+          example: 2
+        genre_id:
+          type: integer
+          example: 4
+        console_specific:
+          type: boolean
+          example: true
+        console_id:
+          type: integer
+          example: 1
+        price:
+          type: string
+          example: '24.99'
+    Cart_item:
+      type: object 
+      properties:
+        id:
+          type: integer
+          example: 4
+        quantity:
+          type: integer
+          example: 6
+        cart_id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Switch
+        price:
+          type: string
+          example: '444.55'
+        line_total:
+          type: string
+          example: '444.55'
+        games_id:
+          type: integer
+          nullable: true
+          example: 6
+        console_id:
+          type: integer
+          nullable: true
+          example: 2
+    Order_item:
+      type: object 
+      properties:
+        id:
+          type: integer
+          example: 2
+        quantity:
+          type: integer
+          example: 8
+        price_per_item:
+          type: string
+          example: '32.32'
+        order_id:
+          type: integer
+          example: 8
+        games_id:
+          type: integer
+          nullable: true
+          example: 5
+        console_id:
+          type: integer
+          nullable: true
+          example: 3
+    Cart:
+      type: object 
+      properties:
+        id:
+          type: integer
+          example: 8
+        user_id:
+          type: integer
+          nullable: true
+          example: 2
+        session_id:
+          type: string
+          nullable: true
+          example: 1a7ds0981239df1
+    Order:
+      type: object 
+      properties:
+        id:
+          type: integer
+          example: 2
+        user_id:
+          type: integer
+          example: 6
+        date_created:
+          type: string
+          format: date-time
+          example: 2026-12-11T08:00:00.000Z
+        status:
+          type: string
+          example: Pending
+        total_price:
+          type: string
+          example: '55.23'
+paths:
+  /auth/register:
+    post:
+      tags:
+        - Auth
+      summary: register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: 
+                - first_name
+                - last_name
+                - email_address
+                - password
+                - address
+              properties:
+                first_name:
+                  type: string
+                  example: Steve
+                last_name:
+                  type: string
+                  example: Steve
+                email_address:
+                  type: string
+                  example: Steve@Steve.Steve
+                password:
+                  type: string
+                  format: password
+                  example: Steve123
+                address:
+                  type: string
+                  example: 1435 sadly road
+      responses:
+        '201':
+          description: The new user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '409':
+          description: This email already has an account
+        '500':
+          description: Signup Failed
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: log in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: 
+                - email_address
+                - password
+              properties:
+                email_address:
+                  type: string
+                  example: joe@joe.com
+                password:
+                  type: string
+                  format: password
+                  example: password123
+      responses:
+        '200':
+          description: logged in
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string 
+                    example: Logged in
+                  member:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        example: 5
+                    #res.json({ message: 'Logged in', member: { id: req.user.id } });
+        '401':
+          description: wrong email or password
+  /auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: log out
+      responses:
+        '200':
+          description: logged out
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Signed out
+        '500':
+          description: could not log out
+  /users:
+    get:
+      tags: 
+        - Users
+      summary: Returns all users
+      responses:
+        '200':
+          description: A list of every user
+          content:
+            application/json:
+              schema:
+                type: array #returns the list of all users. it's an array of objects.
+                items:
+                  $ref: '#/components/schemas/User' #this is the schema of each object 
+        '401':
+          description: Please log in.
+        '500':
+          description: Could not load users
+  /users/{id}:
+    get: 
+      tags: 
+        - Users
+      summary: get a specific user
+      parameters:
+        - name: id
+          in: path 
+          required: true
+          schema:
+            type: integer
+            example: 5
+      responses:
+        '200':
+          description: returns information on a specific user
+          content:
+            application/json:
+              schema: 
+                $ref: '#/components/schemas/User' #since the response matches the User schema exactly
+        '401':
+          description: Please log in.
+        '404':
+          description: User not found
+        '500':
+          description: Could not load user
+    put:
+      tags:
+        - Users
+      summary: Updates a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 6
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: 
+              type: object
+              properties:
+                first_name:
+                  type: string
+                  example: Joe
+                last_name:
+                  type: string
+                  example: Joes
+                email_address:
+                  type: string
+                  example: Joes@joe.com
+                address:
+                  type: string
+                  example: 13254 Street
+      responses:
+        '200':
+          description: The user updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Please log in.
+        '404':
+          description: User not found
+        '409':
+          description: This email is already in our system
+        '500':
+          description: Could not update user
+    delete:
+      tags:
+        - Users
+      summary: delete a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 4
+      responses:
+        '204':
+          description: user deleted
+        '401':
+          description: log in required
+        '404':
+          description: user not found
+        '500':
+          description: could not delete user
+  /products:
+    get:
+      tags:
+        - Products
+      summary: returns all products
+      parameters:
+        - name: games_console
+          in: query
+          required: false
+          schema:
+            type: string
+            example: Playstation 2
+        - name: genre
+          in: query
+          required: false
+          schema:
+            type: string
+            example: Horror
+        - name: game
+          in: query
+          required: false
+          schema:
+            type: string
+            example: Uncharted
+      responses: 
+        '200':
+          description: a list of every game and console
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  games:
+                    type: array
+                    items: 
+                      $ref: '#/components/schemas/Game'
+                  consoleResults:
+                    type: array
+                    items: 
+                      $ref: '#/components/schemas/Console'
+        '500':
+          description: Could not load products
+  /products/games:
+    get:
+      tags:
+        - Products
+      summary: returns all games, with optional filters
+      parameters:
+        - name: games_console
+          in: query
+          required: false
+          schema:
+            type: string
+            example: Playstation 2
+        - name: genre
+          in: query
+          required: false
+          schema:
+            type: string
+            example: Horror
+        - name: game
+          in: query
+          required: false
+          schema:
+            type: string
+            example: Uncharted
+      responses:
+        '200':
+          description: a list of games, filtered by sent query parameters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Game'
+        '500':
+          description: could not load games
+    post:
+      tags:
+        - Products
+      summary: add a game
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - stock
+                - genre_id
+                - console_specific
+                - console_id
+                - price 
+              properties:
+                title:
+                  type: string
+                  example: Uncharted
+                stock:
+                  type: integer
+                  example: 3
+                character_id:
+                  type: integer
+                  example: 5
+                genre_id:
+                  type: integer
+                  example: 2
+                console_specific:
+                  type: boolean
+                  example: true
+                console_id:
+                  type: integer
+                  example: 4
+                price:
+                  type: string
+                  example: '23.44'
+      responses:
+        '201':
+          description: new game
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Game'
+        '400':
+          description: title, stock, genre_id, console_specific, console_id and price are required
+        '500':
+          description: could not add game
+  /products/games/{id}:
+    get:
+      tags:
+        - Products
+      summary: returns one game
+      parameters:
+        - name: id
+          in: path 
+          required: true
+          schema:
+            type: integer
+            example: 5
+      responses:
+        '200':
+          description: Returns game
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Game'
+        '404':
+          description: game not found
+        '500':
+          description: could not load game
+    put:
+      tags:
+        - Products
+      summary: Update a game
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  example: Uncharted
+                stock:
+                  type: integer
+                  example: 4
+                character_id:
+                  type: integer
+                  example: 2
+                genre_id:
+                  type: integer
+                  example: 3
+                console_specific:
+                  type: boolean
+                  example: true
+                console_id:
+                  type: integer
+                  example: 3
+                price:
+                  type: string
+                  example: '45.32'
+      responses:
+        '200':
+          description: The game updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Game'
+        '404':
+          description: Game not found
+        '500':
+          description: Could not update game
+    delete:
+      tags: 
+        - Products
+      summary: delete a game
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: 
+            type: integer
+            example: 5
+      responses:
+        '204':
+          description: game deleted
+        '404':
+          description: game not found
+        '500':
+          description: could not delete game
+  /products/consoles:
+    get:
+      tags:
+        - Products
+      summary: returns all consoles, with optional filters
+      parameters:
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            example: Playstation
+        - name: name
+          in: query
+          required: false
+          schema:
+            type: string
+            example: Playstation 2
+      responses:
+        '200':
+          description: returns list of consoles, filtered by query parameters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Console'
+        '500':
+          description: Could not load consoles
+    post:
+      tags:
+        - Products
+      summary: add a console
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: 
+                - type
+                - name
+                - price
+                - stock
+              properties:
+                type:
+                  type: string
+                  example: Playstation
+                name:
+                  type: string
+                  example: Playstation 2
+                price:
+                  type: string
+                  example: '222.33'
+                stock:
+                  type: integer
+                  example: 15
+      responses:
+        '201':
+          description: new console
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Console'
+        '400':
+          description: type, name, price and stock are required
+        '500':
+          description: could not add console
+  /products/consoles/{id}:
+    get:
+      tags:
+        - Products
+      summary: returns one console
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 4
+      responses:
+        '200': 
+          description: returns specific console
+          content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/Console'
+        '404':
+          description: Console not found
+        '500':
+          description: Could not load console
+    put:
+      tags:
+        - Products
+      summary: Updates a console
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: string
+                  example: Playstation
+                name:
+                  type: string
+                  example: Playstation 2
+                price:
+                  type: string
+                  example: '243.12'
+                stock:
+                  type: integer
+                  example: 3
+      responses:
+        '200':
+          description: The console is updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Console'
+        '404':
+          description: Console not found
+        '500':
+          description: Could not update console
+    delete:
+      tags: 
+        - Products
+      summary: delete a console
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: 
+            type: integer
+            example: 5
+      responses:
+        '204':
+          description: console deleted
+        '404':
+          description: console not found
+        '500':
+          description: could not delete console
+  /cart:
+    post:
+      tags:
+        - Cart
+      summary: open a cart session for current visitor (member or guest)
+      responses:
+        '201':
+          description: new cart
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '409':
+          description: You already have a cart open
+        '500':
+          description: Could not open cart
+  /cart/{cartId}:
+    get: 
+      tags: 
+        - Cart
+      summary: get cart with specific id
+      parameters:
+        - name: cartId
+          in: path #path, query, header or cookie
+          required: true
+          schema:
+            type: integer
+            example: 5
+      responses:
+        '200':
+          description: A list of all of the items in the cart with their name, quantity and price
+          content:
+            application/json:
+              schema: 
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    example: 5
+                  items:
+                    type: array
+                    items: 
+                      $ref: '#/components/schemas/Cart_item'
+                  total:
+                    type: string
+                    example: '34.45'
+        '404':
+          description: Cart not found
+        '500':
+          description: Could not load cart
+    delete:
+      tags: 
+        - Cart
+      summary: delete a cart
+      parameters:
+        - name: cartId
+          in: path
+          required: true
+          schema: 
+            type: integer
+            example: 5
+      responses:
+        '204':
+          description: cart deleted
+        '404':
+          description: cart not found
+        '500':
+          description: could not delete cart
+  /cart/{cartId}/items:
+    post:
+      tags:
+        - Cart
+      summary: add a game or console to cart
+      parameters:
+        - name: cartId
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 5
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - quantity
+              properties:
+                games_id:
+                  type: integer
+                  example: 8
+                console_id:
+                  type: integer
+                  example: 2
+                quantity:
+                  type: integer
+                  example: 4
+      responses:
+        '201':
+          description: new cart item added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart_item'
+        '400':
+          description: Send either games_id or console_id, quantity must be 1 or more, or that game or console does not exist
+        '404':
+          description: cart not found
+        '409':
+          description: Already in the cart; change its quantity instead
+        '500':
+          description: Could not add item
+  /cart/{cartId}/items/{itemId}:
+    put:
+      tags:
+        - Cart
+      summary: update quantity of item in cart
+      parameters:
+        - name: cartId
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 3
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 8
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - quantity
+              properties:
+                quantity:
+                  type: integer
+                  minimum: 1
+                  example: 3
+      responses:
+        '200':
+          description: update quantity of item in cart
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart_item'
+        '400':
+          description: quantity must be 1 or more
+        '404':
+          description: cart not found or item not found in cart
+        '500':
+          description: could not update item
+    delete:
+      tags:
+        - Cart
+      summary: remove an item from the cart
+      parameters:
+        - name: cartId
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 4
+        - name: itemId
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 14
+      responses:
+        '204':
+          description: item removed from cart
+        '404':
+          description: item not found in cart or cart not found for this user
+        '500':
+          description: could not remove item
+  /cart/{cartId}/checkout:
+    post:
+      tags:
+        - Cart
+      summary: checkout cart and place order
+      parameters:
+        - name: cartId
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 7
+      responses:
+        '201':
+          description: order is placed with items from cart
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    example: 2
+                  user_id:
+                    type: integer
+                    example: 6
+                  date_created:
+                    type: string
+                    format: date-time
+                    example: 2026-12-11T08:00:00.000Z
+                  status:
+                    type: string
+                    example: Pending
+                  total_price:
+                    type: string
+                    example: '55.23'
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order_item'
+        '400':
+          description: Cart is empty, or not enough stock
+        '401':
+          description: Please log in.
+        '402':
+          description: Payment failed
+        '404':
+          description: Cart not found
+        '500':
+          description: Checkout failed
+  /orders:
+    get:
+      tags:
+        - Orders
+      summary: Returns all orders
+      responses:
+        '200':
+          description: A list of every order for the logged in user
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+        '401':
+          description: Please log in.
+        '500':
+          description: Could not load orders
+  /orders/{orderId}:
+    get: 
+      tags: 
+        - Orders
+      summary: get Order with specific id
+      parameters:
+        - name: orderId
+          in: path 
+          required: true
+          schema:
+            type: integer
+            example: 5
+      responses:
+        '200':
+          description: A list of all of the items in the order with their name, quantity and price
+          content:
+            application/json:
+              schema: 
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    example: 5
+                  orderItems:
+                    type: array
+                    items: 
+                      $ref: '#/components/schemas/Order_item'
+                  total_price:
+                    type: string
+                    example: '34.45'
+                  user_id:
+                    type: integer
+                    example: 3
+                  date_created:
+                    type: string
+                    format: date-time
+                    example: 2026-12-11T08:00:00.000Z
+                  status:
+                    type: string
+                    example: Sent
+        '401':
+          description: Please log in.
+        '404':
+          description: Order not found
+        '500':
+          description: Could not load Order
+    put:
+      tags: 
+        - Orders
+      summary: changes status of order with orderId
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+            example: 5
+      requestBody: 
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - status
+              properties:
+                status:
+                  type: string
+                  enum: 
+                    - Pending
+                    - Sent
+                    - Delivered
+                  example: Pending
+      responses:
+        '200':
+          description: status of specific order is updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          description: status must be Pending, Sent or Delivered
+        '401':
+          description: please log in
+        '404':
+          description: order not found
+        '500':
+          description: could not update order
+    delete:
+      tags:
+        - Orders
+      summary: delete an order
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: 
+            type: integer
+            example: 3
+      responses:
+        '204':
+          description: order canceled
+        '401':
+          description: please log in
+        '404':
+          description: order not found
+        '500':
+          description: could not cancel order
